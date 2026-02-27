@@ -1,0 +1,40 @@
+INF161 prosjekt, prediksjon bysykler i bergen - av Sahra Stave
+
+Mappestruktur etter utpakking:
+
+prosjekt/
+    train.py
+    predict.py
+    pipeline.py
+    best_model.py
+    stations.csv
+    trips.csv
+    weather.csv
+    model_ready.csv
+    visualisering.ipynb (inneholder datautforsking og visualisering)
+    trainmodel.ipynb (korrelasjonsmatrise, modelltrening og modellvalg)
+
+
+Kjøring av kode
+
+1. tren modell
+    Kjør følgende kommando fra rotmappen:
+        python train.py
+
+    Dette gjør følgende:
+        - leser inn rådata fra stations.csv, trips.csv og weather.csv
+        - Bygge feature-settet som brukes til modelltrening
+        - Trener en prediksjonsmodell
+        - Lagrer den ferdige modellen som 'trained_model.pkl'
+
+2. gjør prediksjon
+    Kjør deretter følgende kommando fra rotmappen:
+        python predict.py
+
+    Dette gjør følgende:
+        - Leser inn de samme rådatafilene
+        - Finner automatisk siste tidsstempel i dataene
+        - Runder opp til neste time
+        - Bygger features for siste time
+        - Bruker 'trained_model.pkl' til å predikere antall ledige sykler 1 time frem i tid
+        - Skriver resultatet i terminalen
