@@ -1,41 +1,19 @@
+"""Predikerer antall ledige sykler én time frem for målstasjonene.
+
+Kjøres fra prosjektrot med:  python -m src.predict
+"""
+
 import math
 import pickle
 import sys
-from pathlib import Path
-from typing import List
 
 import numpy as np
 import pandas as pd
 
+from src import config
 
-MODEL_FILENAME = "trained_model.pkl"
-
-
-TARGET_STATIONS = [
-    'Møllendalsplass', 
-    'Torgallmenningen', 
-    'Grieghallen', 
-    'Høyteknologisenteret', 
-    'Studentboligene',
-    'Akvariet', 
-    'Damsgårdsveien 71', 
-    'Dreggsallmenningen Sør', 
-    'Florida Bybanestopp',
-]
-
-NUM_FEATURES = [
-    "free_bikes", 
-    "temperature", "wind_speed", 
-    "precipitation", "dep_prev_hour", 
-    "arr_prev_hour", "weekday",
-    "bike_fill_ratio", 
-    "hour_sin", "hour_cos",
-    "is_rush", "is_weekend", "is_night",
-    "month_sin", "month_cos", "is_winter"
-]
-CAT_FEATURES = ["station"]
-
-FEATURE_COLS = CAT_FEATURES + NUM_FEATURES
+TARGET_STATIONS = config.TARGET_STATIONS
+FEATURE_COLS = config.FEATURE_COLS
 
 
 # må runde opp tidspunkt til neste hele time i UTC, for å bruke til å finne timen vi bygger features for.
@@ -47,9 +25,10 @@ def round_up_to_next_hour(ts: pd.Timestamp) -> pd.Timestamp:
 def main():
 
     # 1. laste inn filene
-    stations = pd.read_csv("stations.csv")
-    trips = pd.read_csv("trips.csv")
-    weather = pd.read_csv("weather.csv")
+    config.require_raw_data()
+    stations = pd.read_csv(config.STATIONS_CSV)
+    trips = pd.read_csv(config.TRIPS_CSV)
+    weather = pd.read_csv(config.WEATHER_CSV)
 
 
     # 2. finn siste tidsstempel på tvers av filene og rund opp
@@ -147,16 +126,17 @@ def main():
     #beholde målstsjoner og kolonnerekkefølge
     X = X[X["station"].isin(TARGET_STATIONS)]
     if X.empty:
-        print("Ingen målstasjoner.")
+        print("Ingen målstasjoner funnet i dataene.")
+        sys.exit(1)
     X = X[FEATURE_COLS].copy()
 
 
     # 4. laste inn modell
-    # Modell
-    mod = Path(MODEL_FILENAME)
-    if not mod.exists():
-        print(f"Fant ikke {MODEL_FILENAME}. Kjør train.py først.")
-    with open(mod, "rb") as f: model = pickle.load(f)
+    if not config.MODEL_FILE.exists():
+        print(f"Fant ikke {config.MODEL_FILE}. Kjør 'python -m src.train' først.")
+        sys.exit(1)
+    with open(config.MODEL_FILE, "rb") as f:
+        model = pickle.load(f)
     y = model.predict(X)
 
     # 5. print og lagre resultat

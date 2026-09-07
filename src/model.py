@@ -1,3 +1,7 @@
+"""Trener den valgte modellen (Gradient Boosting) og lagrer den til disk.
+
+Modellvalget er dokumentert i notebooks/02_modellvalg.ipynb.
+"""
 
 import pandas as pd
 import pickle
@@ -12,22 +16,12 @@ from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.ensemble import GradientBoostingRegressor
 
+from src import config
 
+TARGET = config.TARGET
+NUM_FEATURES = config.NUM_FEATURES
+CAT_FEATURES = config.CAT_FEATURES
 
-TARGET = 'free_bikes_next_hour'
-
-NUM_FEATURES = [
-    "free_bikes", 
-    "temperature", "wind_speed", 
-    "precipitation", "dep_prev_hour", 
-    "arr_prev_hour", "weekday",
-    "bike_fill_ratio", 
-    "hour_sin", "hour_cos",
-    "is_rush", "is_weekend", "is_night",
-    "month_sin", "month_cos", "is_winter"
-]
-
-CAT_FEATURES = ["station"]
 
 def build_pipeline():
     preproc = ColumnTransformer([
@@ -47,11 +41,10 @@ def build_pipeline():
 
 
 def main(return_metrics: bool = False):
-    SEED = 42
-    np.random.seed(SEED)
+    np.random.seed(config.SEED)
 
     # 1. les inn data og sorter på hour
-    df = pd.read_csv("model_ready.csv", parse_dates=["hour"])
+    df = pd.read_csv(config.MODEL_READY_CSV, parse_dates=["hour"])
     df = df.sort_values("hour").reset_index(drop=True)
 
     # 2.
@@ -82,15 +75,16 @@ def main(return_metrics: bool = False):
    
     
     # 6. Lagret modell
-    with open("trained_model.pkl", "wb") as f:
+    config.MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    with open(config.MODEL_FILE, "wb") as f:
           pickle.dump(final_model, f)
 
     if return_metrics:
           return {"val_rmse":rmse_val, "test_rmse":rmse_test}
-    
+
     print(f"Validerings-RMSE: {rmse_val:.2f}")
     print(f"Test-RMSE: {rmse_test:.2f}")
-    print("Lagret: trained_model.pkl")
+    print(f"Lagret: {config.MODEL_FILE}")
 
 if __name__ == "__main__":
         main()

@@ -1,24 +1,23 @@
+"""Bygger feature-settet (model_ready.csv) fra rådataene."""
+
 import pandas as pd
 import numpy as np
+
+from src import config
 
 
 def main():
     #  sett random seed
-    SEED = 42
-    np.random.seed(SEED)
+    np.random.seed(config.SEED)
 
     #  Les inn rådata
-    stations = pd.read_csv("stations.csv")
-    trips = pd.read_csv("trips.csv")
-    weather = pd.read_csv("weather.csv")
+    config.require_raw_data()
+    stations = pd.read_csv(config.STATIONS_CSV)
+    trips = pd.read_csv(config.TRIPS_CSV)
+    weather = pd.read_csv(config.WEATHER_CSV)
 
     #  Target stations
-    target_stations = [
-    'Møllendalsplass', 'Torgallmenningen', 'Grieghallen', 'Høyteknologisenteret', 'Studentboligene',
-    'Akvariet', 'Damsgårdsveien 71', 'Dreggsallmenningen Sør', 'Florida Bybanestopp'
-    ]
-
-    stations = stations[stations['station'].isin(target_stations)].copy()
+    stations = stations[stations['station'].isin(config.TARGET_STATIONS)].copy()
 
     #  Konverterer tidspunkter til datetime
     stations["timestamp"] = pd.to_datetime(stations["timestamp"], utc=True, errors='coerce')
@@ -152,7 +151,8 @@ def main():
 
     df_out = df[cols].sort_values([ 'hour']).reset_index(drop=True)
 
-    df_out.to_csv('model_ready.csv', index=False)
+    config.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    df_out.to_csv(config.MODEL_READY_CSV, index=False)
 
 
 if __name__ == "__main__":
